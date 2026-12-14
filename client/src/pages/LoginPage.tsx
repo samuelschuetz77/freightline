@@ -17,6 +17,8 @@ const DEMO_ACCOUNTS = [
   { label: 'Outsider', hint: 'on no contract', email: 'outsider@freightline.demo', password: 'Outsider123!' },
 ]
 
+const DISPATCHER_ONLY = ['/loads', '/fleet']
+
 interface FromState {
   from?: { pathname: string; search?: string }
 }
@@ -33,8 +35,12 @@ export function LoginPage() {
   const [formError, setFormError] = useState('')
   const [busy, setBusy] = useState(false)
 
-  // Already signed in (or just signed in): go to the page they asked for, or the overview.
-  if (user) return <Navigate to={from ? `${from.pathname}${from.search ?? ''}` : '/'} replace />
+  // Already signed in (or just signed in): go to the page they asked for, or the overview. A page this role
+  // can't use (a shipper sent back to the dispatcher's Fleet page) is skipped in favor of the overview.
+  if (user) {
+    const allowed = from && (user.role === 'Dispatcher' || !DISPATCHER_ONLY.includes(from.pathname))
+    return <Navigate to={allowed ? `${from.pathname}${from.search ?? ''}` : '/'} replace />
+  }
 
   const onSubmit = async (event: FormEvent) => {
     event.preventDefault()

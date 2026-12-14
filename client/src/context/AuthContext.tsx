@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, type ReactNode } from 'react'
 import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { api, setUnauthorizedHandler } from '../lib/api'
 import type { SignupInput, User } from '../lib/types'
@@ -11,6 +11,11 @@ interface AuthState {
   login: (email: string, password: string) => Promise<User>
   signup: (input: SignupInput) => Promise<User>
   logout: () => Promise<void>
+  /**
+   * True after someone chose Log out (as opposed to their session expiring). The next person to sign in should
+   * start at the overview, not on the page the last person was looking at.
+   */
+  leftOnPurpose: () => boolean
 }
 
 const AuthContext = createContext<AuthState | null>(null)
@@ -31,6 +36,8 @@ function forgetCachedData(queryClient: QueryClient) {
  */
 export function AuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient()
+  const loggedOut = useRef(false)
+  const leftOnPurpose = useCallback(() => loggedOut.current, [])
 
   const { data, isPending } = useQuery({
     queryKey: ME_KEY,
@@ -50,6 +57,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const login = useCallback(
     async (email: string, password: string) => {
       const user = await api.auth.login(email, password)
+      loggedOut.current = false
       forgetCachedData(queryClient) // never show the previous account's cached data
       queryClient.setQueryData(ME_KEY, user)
       return user
@@ -60,6 +68,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signup = useCallback(
     async (input: SignupInput) => {
       const user = await api.auth.signup(input)
+      loggedOut.current = false
       forgetCachedData(queryClient)
       queryClient.setQueryData(ME_KEY, user)
       return user
@@ -68,6 +77,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   )
 
   const logout = useCallback(async () => {
+    loggedOut.current = true // before the user is cleared, so the route guard sees it when it redirects
     try {
       await api.auth.logout()
     } finally {
@@ -77,8 +87,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [queryClient])
 
   const value = useMemo<AuthState>(
-    () => ({ user: data ?? null, loading: isPending, login, signup, logout }),
-    [data, isPending, login, signup, logout],
+    () => ({ user: data ?? null, loading: isPending, login, signup, logout, leftOnPurpose }),
+    [data, isPending, login, signup, logout, leftOnPurpose],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

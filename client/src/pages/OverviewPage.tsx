@@ -21,12 +21,19 @@ import { useMediaQuery } from '../hooks/useMediaQuery'
 import type { Contract, Load } from '../lib/types'
 
 /** The trucks on the road right now, as a list. It floats over the map on a wide screen and sits under it on a phone. */
-function OnTheRoad({ loads }: { loads: Load[] }) {
+function OnTheRoad({ loads, isShipper }: { loads: Load[]; isShipper: boolean }) {
+  // A shipper sees who is hauling their load. A dispatcher sees which of the trucks are their own.
+  const who = (load: Load) => {
+    if (!load.driver) return null
+    if (isShipper) return `Driver: ${load.driver.name}`
+    return load.isWinner ? `Your truck · ${load.driver.name}` : `Another carrier · ${load.driver.name}`
+  }
   return (
     <ul className="space-y-0.5">
       {loads.map((load) => (
         <li key={load.id}>
-          <LoadRow load={load} showContract trailing={load.driver && <span className="text-xs text-ink-2">{load.driver.name}</span>}>
+          <LoadRow load={load} showContract>
+            <p className="mb-2 text-xs text-ink-2">{who(load)}</p>
             <TruckProgress load={load} compact />
           </LoadRow>
         </li>
@@ -86,12 +93,18 @@ export function OverviewPage() {
   const trucks = data?.inTransit ?? []
   const selectedId = trucks.some((l) => l.id === openId) ? openId : null
   const floating = wide && trucks.length > 0
+  const roadTitle = isShipper ? 'Your loads on the road' : 'On the road'
+  const roadCount = isShipper ? `${trucks.length} of your loads` : `${trucks.length} ${trucks.length === 1 ? 'truck' : 'trucks'}`
 
   return (
     <Page>
       <PageHeader
         title="Overview"
-        subtitle={`Welcome back, ${firstName}. Everything across the contracts you are on.`}
+        subtitle={
+          isShipper
+            ? `Welcome back, ${firstName}. Your contracts, the loads you posted, and the trucks hauling them right now.`
+            : `Welcome back, ${firstName}. The contracts you are on and every truck hauling their loads right now.`
+        }
         actions={
           isShipper && (
             <Button onClick={openCreate}>
@@ -131,12 +144,12 @@ export function OverviewPage() {
               {floating ? (
                 <div className="glass thin-scroll absolute bottom-3 left-3 top-3 w-[340px] overflow-y-auto rounded-2xl shadow-float">
                   <div className="glass sticky top-0 z-10 px-4 pb-2 pt-3.5">
-                    <SectionTitle id="road-heading" aside={`${trucks.length} ${trucks.length === 1 ? 'truck' : 'trucks'}`}>
-                      On the road
+                    <SectionTitle id="road-heading" aside={roadCount}>
+                      {roadTitle}
                     </SectionTitle>
                   </div>
                   <div className="px-1.5 pb-1.5">
-                    <OnTheRoad loads={trucks} />
+                    <OnTheRoad loads={trucks} isShipper={isShipper} />
                   </div>
                 </div>
               ) : (
@@ -145,9 +158,13 @@ export function OverviewPage() {
                     <div className="glass max-w-xs rounded-2xl px-5 py-4 text-center shadow-float">
                       <Navigation aria-hidden className="mx-auto mb-2 h-5 w-5 text-ink-2" />
                       <h2 id="road-heading" className="text-[15px] font-semibold text-ink">
-                        No trucks on the road
+                        {isShipper ? 'None of your loads are on the road' : 'No trucks on the road'}
                       </h2>
-                      <p className="mt-0.5 text-[13px] text-ink-2">When a dispatcher starts a trip, the truck shows up here and moves along its route.</p>
+                      <p className="mt-0.5 text-[13px] text-ink-2">
+                        {isShipper
+                          ? 'When a dispatcher starts the trip for a load you posted, its truck shows up here and moves along its route.'
+                          : 'When a trip starts on one of your contracts, the truck shows up here and moves along its route.'}
+                      </p>
                     </div>
                   </div>
                 )
@@ -157,11 +174,11 @@ export function OverviewPage() {
             {!wide && trucks.length > 0 && (
               <div className="card p-1.5">
                 <div className="px-3 pb-1 pt-2.5">
-                  <SectionTitle id="road-heading" aside={`${trucks.length} ${trucks.length === 1 ? 'truck' : 'trucks'}`}>
-                    On the road
+                  <SectionTitle id="road-heading" aside={roadCount}>
+                    {roadTitle}
                   </SectionTitle>
                 </div>
-                <OnTheRoad loads={trucks} />
+                <OnTheRoad loads={trucks} isShipper={isShipper} />
               </div>
             )}
           </section>

@@ -18,9 +18,10 @@ export function StatusBadge({ status, bare = false }: { status: LoadStatus; bare
 export function PriorityChip({ priority, always = false }: { priority: LoadPriority; always?: boolean }) {
   if (priority === 'Hot') {
     return (
-      <span className={`${CHIP} bg-danger/10 text-danger`}>
+      <span className={`${CHIP} bg-danger/10 text-danger`} title="Hot priority, set by the shipper when the load was posted">
         <Flame aria-hidden className="h-3 w-3" strokeWidth={2.4} />
         Hot
+        <span className="sr-only"> priority</span>
       </span>
     )
   }
