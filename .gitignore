@@ -1,0 +1,29 @@
+# .NET
+bin/
+obj/
+*.user
+.vs/
+
+# Local database and uploaded files (created on first run)
+*.db
+*.db-shm
+*.db-wal
+server/uploads/
+uploads/
+
+# Node
+node_modules/
+client/dist/
+*.tsbuildinfo
+
+# Secrets and local settings
+.env
+.env.*
+!.env.example
+appsettings.Local.json
+secrets.json
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
